@@ -14,6 +14,7 @@ import { StudyReminderNotice } from '@/components/study-reminder-notice';
 import { PlatformNotices } from '@/components/admin/notices';
 import { SignOutAction } from '@/components/sign-out';
 import { Logo } from '@/components/logo';
+import { InstallPrompt } from '@/components/install-prompt';
 import { useApp } from '@/lib/app';
 import { toInput } from '@/lib/options';
 import { cn } from '@/lib/utils';
@@ -169,6 +170,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto min-w-0 max-w-5xl"><PlatformNotices /><BillingNotice /><StudyReminderNotice />{children}</div>
       </main>
 
+      <InstallPrompt placement="app-footer" />
       <nav data-testid="mobile-tabs" aria-label={t('التنقل الرئيسي', 'Main navigation')} className="app-mobile-tabs fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur shell-desktop:hidden">
         {core.map((i) => (
           <Link key={i.href} href={i.href} data-testid={`tab-${i.href.slice(1)}`} aria-current={active(i.href) ? 'page' : undefined} className={cn('flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium', active(i.href) ? 'text-primary' : 'text-muted-foreground')}>
@@ -228,6 +230,7 @@ export function Footer() {
         <Link href="/premium" className="hover:text-foreground" data-testid="link-premium">{t('الاشتراك والفوترة', 'Subscription & billing')}</Link>
         {settings.data?.supportEmail && <a href={`mailto:${settings.data.supportEmail}`} className="hover:text-foreground" data-testid="link-support">{t('الدعم', 'Support')}</a>}
       </div>
+      <InstallPrompt />
       <p>{t('تعلّم الأمهرية بالعربية مع هدهد.', 'Learn Amharic with HUDHUD.')}</p>
     </footer>
   );

@@ -7,7 +7,6 @@ import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wo
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { InstallPrompt } from '@/components/install-prompt';
 import { AppProvider, useApp } from '@/lib/app';
 import { RenewalIdentityBoundary } from '@/components/renewal-push';
 import { CourseAccessGate } from '@/components/course-access-gate';
@@ -160,7 +159,6 @@ function App() {
           </WouterRouter>
           <StartupWelcome />
           <Toaster />
-          <InstallPrompt />
         </TooltipProvider>
       </AppProvider>
     </QueryClientProvider>

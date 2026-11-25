@@ -147,7 +147,7 @@ function mount(platform = 'android', { inApp = false, standalone = false, cooldo
     emit(name, event = {}) { listeners.get(name)?.(event); render(); },
     display() { media.matches = true; displayChange?.(); render(); },
     dismiss() { find(tree, 'button-install-later').props.onClick(); render(); },
-    reopen() { find(tree, 'button-open-install').props.onClick(); render(); },
+    reopen() { find(tree, 'button-install-android').props.onClick(); render(); },
     has(id) { return Boolean(find(tree, id)); },
     isOpen() {
       function dialog(node) {
@@ -197,22 +197,25 @@ test('early Android browser requests are captured once and cleared after use or 
   assert.equal(api.getPendingInstall(), null);
 });
 
-test('prompt/instructions count once across rerenders; explicit close counts dismissal', () => {
-  const app = mount('ios');
-  app.show(); app.render(); app.render();
+test('Android install action stays in the footer and opens only after a click', () => {
+  const app = mount('android');
+  assert.equal(app.has('android-install-footer'), true);
+  assert.equal(app.has('button-install-android'), true);
+  assert.equal(app.isOpen(), false);
+  app.render(); app.render();
+  assert.equal(count(app, 'install_prompt_shown'), 0);
+  app.reopen();
   assert.equal(count(app, 'install_prompt_shown'), 1);
   assert.equal(count(app, 'install_instructions_shown'), 1);
-  assert.equal(app.events[1].instruction_type, 'ios_share_menu');
+  assert.equal(app.events[1].instruction_type, 'android_browser_menu');
   app.dismiss();
   assert.equal(count(app, 'install_prompt_dismissed'), 1);
-  app.display();
-  assert.equal(count(app, 'install_completed'), 0);
 });
 
 test('browser acceptance does not count completion or website prompt dismissal', async () => {
   const app = mount();
   app.emit('beforeinstallprompt', { preventDefault() {} });
-  app.show();
+  app.reopen();
   await app.install('accepted');
   assert.equal(count(app, 'install_browser_response'), 1);
   assert.equal(app.events.find(event => event.name === 'install_browser_response').outcome, 'accepted');
@@ -227,7 +230,7 @@ test('browser acceptance does not count completion or website prompt dismissal',
 test('browser dismissal shows instructions without inventing a website dismissal', async () => {
   const app = mount();
   app.emit('beforeinstallprompt', { preventDefault() {} });
-  app.show();
+  app.reopen();
   await app.install('dismissed');
   assert.equal(app.events.find(event => event.name === 'install_browser_response').outcome, 'dismissed');
   assert.equal(count(app, 'install_instructions_shown'), 1);
@@ -238,18 +241,22 @@ test('browser dismissal shows instructions without inventing a website dismissal
 test('failed browser prompt shows fallback instructions, not a fabricated outcome', async () => {
   const app = mount();
   app.emit('beforeinstallprompt', { preventDefault() {} });
-  app.show();
+  app.reopen();
   await app.install('accepted', true);
   assert.equal(count(app, 'install_browser_response'), 0);
   assert.equal(count(app, 'install_instructions_shown'), 1);
 });
 
-test('in-app instructions have a fixed category, and unprompted appinstalled is observed', () => {
-  const app = mount('ios', { inApp: true });
-  app.show();
+test('Android in-app instructions explain the external-browser path', () => {
+  const app = mount('android', { inApp: true });
+  app.reopen();
   assert.equal(app.events[1].instruction_type, 'external_browser');
-  const other = mount('android', { cooldown: true });
+});
+
+test('unprompted appinstalled is observed without opening a popup', () => {
+  const other = mount('android');
   other.show();
+  assert.equal(other.isOpen(), false);
   assert.equal(other.events.length, 0);
   other.emit('appinstalled');
   assert.equal(count(other, 'install_completed'), 1);
@@ -262,11 +269,11 @@ test('desktop and already-installed launches emit no install funnel events', () 
   }
 });
 
-test('dismissed prompts can be reopened immediately without waiting for the cooldown', () => {
-  const app = mount('android', { cooldown: true });
+test('dismissed Android install dialog can be reopened from the footer', () => {
+  const app = mount('android');
   app.show();
   assert.equal(app.isOpen(), false);
-  assert.equal(app.has('button-open-install'), true);
+  assert.equal(app.has('button-install-android'), true);
   app.reopen();
   assert.equal(app.isOpen(), true);
   assert.equal(count(app, 'install_prompt_shown'), 1);
@@ -278,24 +285,23 @@ test('dismissed prompts can be reopened immediately without waiting for the cool
 test('browser install event captured before mount is available in the popup', () => {
   const app = mount('android', { earlyPrompt: { prompt() {}, userChoice: Promise.resolve({ outcome: 'accepted' }) } });
   app.show();
+  assert.equal(app.isOpen(), false);
+  app.reopen();
   assert.equal(app.has('button-install-app'), true);
   assert.equal(count(app, 'install_instructions_shown'), 0);
 });
 
-test('older iOS media listeners and blocked private storage do not break the popup', () => {
+test('iOS users see no install button or popup and can continue in Safari', () => {
   const app = mount('ios', { legacyMedia: true, storageBlocked: true });
   app.show();
-  assert.equal(app.isOpen(), true);
-  app.dismiss();
-  app.reopen();
-  assert.equal(app.isOpen(), true);
-  app.display();
   assert.equal(app.isOpen(), false);
-  assert.equal(app.has('button-open-install'), false);
+  assert.equal(app.has('android-install-footer'), false);
+  assert.equal(app.has('button-install-android'), false);
+  assert.equal(app.events.length, 0);
 });
 
 test('desktop and installed apps do not show an install launcher', () => {
   for (const app of [mount(null), mount('ios', { standalone: true })]) {
-    assert.equal(app.has('button-open-install'), false);
+    assert.equal(app.has('button-install-android'), false);
   }
 });
